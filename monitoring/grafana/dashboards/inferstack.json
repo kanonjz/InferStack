@@ -1,0 +1,95 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "stat", "title": "Requests / second", "id": 1,
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+      "targets": [{"expr": "sum(rate(inferstack_requests_total{route=~\"/v1/.*\"}[5m]))", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []}
+    },
+    {
+      "type": "stat", "title": "Tokens / second", "id": 2,
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+      "targets": [{"expr": "sum(rate(inferstack_tokens_total[5m]))", "legendFormat": "total", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}
+    },
+    {
+      "type": "stat", "title": "In flight / queued", "id": 3,
+      "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+      "targets": [
+        {"expr": "inferstack_in_flight_requests", "legendFormat": "in flight", "refId": "A"},
+        {"expr": "inferstack_queued_requests", "legendFormat": "queued", "refId": "B"}
+      ],
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+    {
+      "type": "stat", "title": "GPU memory used", "id": 4,
+      "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+      "targets": [{"expr": "sum(DCGM_FI_DEV_FB_USED) * 1024 * 1024", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []}
+    },
+    {
+      "type": "timeseries", "title": "End-to-end latency percentiles", "id": 5,
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum by (le) (rate(inferstack_request_duration_seconds_bucket{route=~\"/v1/.*\"}[5m])))", "legendFormat": "p50", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(inferstack_request_duration_seconds_bucket{route=~\"/v1/.*\"}[5m])))", "legendFormat": "p95", "refId": "B"},
+        {"expr": "histogram_quantile(0.99, sum by (le) (rate(inferstack_request_duration_seconds_bucket{route=~\"/v1/.*\"}[5m])))", "legendFormat": "p99", "refId": "C"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
+    },
+    {
+      "type": "timeseries", "title": "Time to first byte", "id": 6,
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum by (le) (rate(inferstack_time_to_first_byte_seconds_bucket[5m])))", "legendFormat": "p50", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum by (le) (rate(inferstack_time_to_first_byte_seconds_bucket[5m])))", "legendFormat": "p95", "refId": "B"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
+    },
+    {
+      "type": "timeseries", "title": "GPU utilization", "id": 7,
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 12},
+      "targets": [{"expr": "DCGM_FI_DEV_GPU_UTIL", "legendFormat": "GPU {{gpu}}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}
+    },
+    {
+      "type": "timeseries", "title": "vLLM running / waiting requests", "id": 8,
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 12},
+      "targets": [
+        {"expr": "vllm:num_requests_running", "legendFormat": "running", "refId": "A"},
+        {"expr": "vllm:num_requests_waiting", "legendFormat": "waiting", "refId": "B"}
+      ],
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+    {
+      "type": "timeseries", "title": "vLLM KV cache usage", "description": "Occupancy, not a hit rate. Prefix-cache hit counters vary by vLLM release.", "id": 9,
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 12},
+      "targets": [
+        {"expr": "vllm:gpu_cache_usage_perc", "legendFormat": "GPU KV cache", "refId": "A"},
+        {"expr": "vllm:cpu_cache_usage_perc", "legendFormat": "CPU KV cache", "refId": "B"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []}
+    },
+    {
+      "type": "timeseries", "title": "Errors and admission rejections", "id": 10,
+      "gridPos": {"h": 7, "w": 24, "x": 0, "y": 20},
+      "targets": [
+        {"expr": "sum by (status) (rate(inferstack_requests_total{status=~\"4..|5..\"}[5m]))", "legendFormat": "HTTP {{status}}", "refId": "A"},
+        {"expr": "sum by (reason) (rate(inferstack_admission_rejections_total[5m]))", "legendFormat": "rejected: {{reason}}", "refId": "B"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []}
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 40,
+  "tags": ["llm", "vllm", "gpu"],
+  "templating": {"list": []},
+  "time": {"from": "now-30m", "to": "now"},
+  "timezone": "browser",
+  "title": "InferStack / LLM Serving",
+  "uid": "inferstack-overview",
+  "version": 1
+}
