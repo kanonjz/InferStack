@@ -16,6 +16,8 @@ import aiohttp
 
 @dataclass
 class Sample:
+    """Measurements for one logical request, retained in the raw result artifact."""
+
     ok: bool
     latency_s: float
     ttft_s: float | None
@@ -24,6 +26,12 @@ class Sample:
 
 
 def percentile(values: list[float], quantile: float) -> float | None:
+    """Return the nearest-rank percentile, or ``None`` for an empty sample set.
+
+    Nearest-rank is easy to reproduce in other tools and does not interpolate values
+    that were never observed. Large benchmark runs should use a histogram/HDR tool if
+    exact tail analysis is required.
+    """
     if not values:
         return None
     ordered = sorted(values)
@@ -39,6 +47,7 @@ async def request(
     max_tokens: int,
     api_key: str | None,
 ) -> Sample:
+    """Issue one streaming completion and measure latency and first-token time."""
     started = time.perf_counter()
     ttft = None
     output_tokens = 0
@@ -57,6 +66,8 @@ async def request(
         ) as response:
             if response.status != 200:
                 return Sample(False, time.perf_counter() - started, None, 0, await response.text())
+            # OpenAI streaming uses SSE lines. Chunk boundaries are normally aligned
+            # by vLLM, but blank/unknown lines are harmless and deliberately skipped.
             async for raw_line in response.content:
                 line = raw_line.decode(errors="replace").strip()
                 if not line.startswith("data: ") or line == "data: [DONE]":
@@ -67,8 +78,12 @@ async def request(
                     continue
                 choices = event.get("choices", [])
                 if choices and choices[0].get("delta", {}).get("content") and ttft is None:
+                    # TTFT means the first non-empty generated content token, rather
+                    # than the earlier role-only SSE event some servers emit.
                     ttft = time.perf_counter() - started
                 usage = event.get("usage") or {}
+                # Usage is cumulative and typically appears only in the final event;
+                # max also remains correct for servers that repeat cumulative usage.
                 output_tokens = max(output_tokens, int(usage.get("completion_tokens", 0)))
     except (aiohttp.ClientError, TimeoutError) as exc:
         return Sample(False, time.perf_counter() - started, ttft, output_tokens, str(exc))
@@ -76,6 +91,11 @@ async def request(
 
 
 async def run(args: argparse.Namespace) -> dict[str, object]:
+    """Execute a closed-loop workload and aggregate successful request statistics.
+
+    The semaphore caps client-side concurrency. Completing one request immediately
+    permits another, approximating a fixed number of continuously active clients.
+    """
     semaphore = asyncio.Semaphore(args.concurrency)
     timeout = aiohttp.ClientTimeout(total=args.timeout)
 

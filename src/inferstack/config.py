@@ -5,7 +5,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Runtime configuration loaded from INFERSTACK_* environment variables."""
+    """Runtime configuration loaded from ``INFERSTACK_*`` environment variables.
+
+    Validation happens during startup so invalid limits fail fast rather than causing
+    surprising queue behavior under load. Secrets remain optional to support trusted
+    development networks, but public deployments should configure both API keys.
+    """
 
     model_config = SettingsConfigDict(env_prefix="INFERSTACK_", case_sensitive=False)
 
@@ -23,4 +28,8 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    """Construct settings once; environment changes require a process restart."""
     return Settings()
+
+
+"""Validated environment configuration for the gateway process."""

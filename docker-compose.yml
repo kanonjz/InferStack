@@ -2,11 +2,15 @@ name: inferstack
 
 services:
   vllm:
+    # Pinning the image makes deployments reproducible. Override VLLM_VERSION only
+    # after checking metric names and model compatibility against that release.
     image: vllm/vllm-openai:${VLLM_VERSION:-v0.8.5}
     command:
       - --model=${MODEL_ID:-Qwen/Qwen2.5-7B-Instruct}
       - --served-model-name=${SERVED_MODEL_NAME:-default}
       - --tensor-parallel-size=${TENSOR_PARALLEL_SIZE:-2}
+      # vLLM reserves the remaining memory for CUDA/runtime overhead. Pushing this to
+      # 1.0 commonly causes out-of-memory failures during graph capture or generation.
       - --gpu-memory-utilization=${GPU_MEMORY_UTILIZATION:-0.90}
       - --max-model-len=${MAX_MODEL_LEN:-8192}
       - --enable-prefix-caching
@@ -17,6 +21,8 @@ services:
     volumes:
       - hf-cache:/root/.cache/huggingface
     ipc: host
+    # Tensor-parallel workers exchange tensors through shared memory/NCCL. Host IPC
+    # plus a generous /dev/shm avoids Docker's small default shared-memory allocation.
     shm_size: 16gb
     deploy:
       resources:
@@ -45,6 +51,8 @@ services:
       INFERSTACK_MAX_QUEUE_SIZE: ${MAX_QUEUE_SIZE:-128}
       INFERSTACK_QUEUE_TIMEOUT_SECONDS: ${QUEUE_TIMEOUT_SECONDS:-30}
     depends_on:
+      # Starting after the health check prevents an avoidable wave of 502 responses
+      # while large model weights are still loading onto the GPUs.
       vllm:
         condition: service_healthy
     restart: unless-stopped
@@ -76,6 +84,8 @@ services:
     restart: unless-stopped
 
   dcgm-exporter:
+    # DCGM exposes device-level utilization, framebuffer memory, thermals, and power.
+    # It does not see prompts or model-level request metadata.
     image: nvcr.io/nvidia/k8s/dcgm-exporter:3.3.9-3.6.1-ubuntu22.04
     cap_add: [SYS_ADMIN]
     deploy:
@@ -91,4 +101,3 @@ volumes:
   hf-cache:
   prometheus-data:
   grafana-data:
-

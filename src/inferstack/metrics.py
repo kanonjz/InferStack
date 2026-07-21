@@ -40,3 +40,9 @@ TOKENS = Counter(
     "Tokens reported by non-streaming OpenAI responses",
     ["type"],
 )
+"""Prometheus instruments exposed by the gateway.
+
+Labels are intentionally restricted to small controlled sets. User IDs, request IDs,
+model prompts, and arbitrary paths would create unbounded time-series cardinality and
+can also leak sensitive information.
+"""
