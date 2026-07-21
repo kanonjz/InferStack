@@ -37,6 +37,11 @@ packages = ["src/inferstack"]
 [tool.pytest.ini_options]
 addopts = "-q --cov=inferstack --cov-report=term-missing --cov-fail-under=85"
 asyncio_mode = "auto"
+# Keep utility scripts such as benchmarks/load_test.py out of pytest collection.
+# Pytest's default patterns include both test_*.py and *_test.py, while aiohttp is
+# deliberately installed only through the optional `benchmark` dependency group.
+testpaths = ["tests"]
+python_files = ["test_*.py"]
 
 [tool.ruff]
 target-version = "py311"
@@ -48,4 +53,3 @@ select = ["E", "F", "I", "B", "UP", "ASYNC"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-
