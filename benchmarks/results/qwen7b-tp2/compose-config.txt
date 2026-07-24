@@ -1,0 +1,151 @@
+name: inferstack
+services:
+  dcgm-exporter:
+    cap_add:
+      - SYS_ADMIN
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities:
+                - gpu
+              driver: nvidia
+              count: -1
+    image: nvcr.io/nvidia/k8s/dcgm-exporter:3.3.9-3.6.1-ubuntu22.04
+    networks:
+      default: null
+    restart: unless-stopped
+  gateway:
+    build:
+      context: /home/jingzong/code/InferStack
+      dockerfile: Dockerfile
+    depends_on:
+      vllm:
+        condition: service_healthy
+        required: true
+    environment:
+      INFERSTACK_MAX_CONCURRENT_REQUESTS: "32"
+      INFERSTACK_MAX_QUEUE_SIZE: "128"
+      INFERSTACK_PUBLIC_API_KEY: change-me
+      INFERSTACK_QUEUE_TIMEOUT_SECONDS: "30"
+      INFERSTACK_VLLM_BASE_URL: http://vllm:8000
+    image: inferstack-gateway:local
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        target: 8080
+        published: "8080"
+        protocol: tcp
+    restart: unless-stopped
+  grafana:
+    depends_on:
+      prometheus:
+        condition: service_started
+        required: true
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: change-me
+      GF_SECURITY_ADMIN_USER: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    image: grafana/grafana:11.6.1
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        target: 3000
+        published: "3000"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: /home/jingzong/code/InferStack/monitoring/grafana/provisioning
+        target: /etc/grafana/provisioning
+        read_only: true
+        bind: {}
+      - type: bind
+        source: /home/jingzong/code/InferStack/monitoring/grafana/dashboards
+        target: /var/lib/grafana/dashboards
+        read_only: true
+        bind: {}
+      - type: volume
+        source: grafana-data
+        target: /var/lib/grafana
+        volume: {}
+  prometheus:
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    depends_on:
+      gateway:
+        condition: service_started
+        required: true
+    image: prom/prometheus:v3.3.0
+    networks:
+      default: null
+    ports:
+      - mode: ingress
+        target: 9090
+        published: "9090"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: /home/jingzong/code/InferStack/monitoring/prometheus/prometheus.yml
+        target: /etc/prometheus/prometheus.yml
+        read_only: true
+        bind: {}
+      - type: volume
+        source: prometheus-data
+        target: /prometheus
+        volume: {}
+  vllm:
+    command:
+      - --model=Qwen/Qwen2.5-7B-Instruct
+      - --served-model-name=default
+      - --tensor-parallel-size=2
+      - --gpu-memory-utilization=0.90
+      - --max-model-len=8192
+      - --enable-prefix-caching
+      - --disable-log-requests
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities:
+                - gpu
+              driver: nvidia
+              count: 2
+    environment:
+      HUGGING_FACE_HUB_TOKEN: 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
+      NVIDIA_VISIBLE_DEVICES: 0,1
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -f
+        - http://localhost:8000/health
+      timeout: 5s
+      interval: 15s
+      retries: 40
+      start_period: 2m0s
+    image: vllm/vllm-openai:v0.8.5
+    ipc: host
+    networks:
+      default: null
+    restart: unless-stopped
+    shm_size: "17179869184"
+    volumes:
+      - type: volume
+        source: hf-cache
+        target: /root/.cache/huggingface
+        volume: {}
+networks:
+  default:
+    name: inferstack_default
+volumes:
+  grafana-data:
+    name: inferstack_grafana-data
+  hf-cache:
+    name: inferstack_hf-cache
+  prometheus-data:
+    name: inferstack_prometheus-data

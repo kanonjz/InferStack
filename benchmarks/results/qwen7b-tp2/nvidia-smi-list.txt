@@ -1,0 +1,2 @@
+GPU 0: NVIDIA RTX 5000 Ada Generation (UUID: GPU-ac057940-24a1-14a6-03a7-506af4c3a045)
+GPU 1: NVIDIA RTX 5000 Ada Generation (UUID: GPU-a30a8e3b-26be-ccda-3f89-da1a247a3f0c)

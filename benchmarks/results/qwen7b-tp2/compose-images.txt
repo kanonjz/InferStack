@@ -1,0 +1,6 @@
+CONTAINER                    REPOSITORY                         TAG                       PLATFORM            IMAGE ID            SIZE                CREATED
+inferstack-dcgm-exporter-1   nvcr.io/nvidia/k8s/dcgm-exporter   3.3.9-3.6.1-ubuntu22.04   linux/amd64         3d4e0dfa5fc4        128MB               20 months ago
+inferstack-gateway-1         inferstack-gateway                 local                     linux/amd64         a588e9d56ef8        71.1MB              2 days ago
+inferstack-grafana-1         grafana/grafana                    11.6.1                    linux/amd64         52c3e20686b8        182MB               15 months ago
+inferstack-prometheus-1      prom/prometheus                    v3.3.0                    linux/amd64         339ce86a5941        119MB               15 months ago
+inferstack-vllm-1            vllm/vllm-openai                   v0.8.5                    linux/amd64         6cf9808ca881        9.04GB              15 months ago
