@@ -5,8 +5,8 @@ flowchart LR
     C[OpenAI SDK / client] -->|HTTP or SSE| G[FastAPI gateway]
     G --> A[Bounded admission queue]
     A --> V[vLLM OpenAI server]
-    V -->|tensor parallel| GPU0[RTX A5000 GPU 0]
-    V -->|tensor parallel| GPU1[RTX A5000 GPU 1]
+    V -->|tensor parallel| GPU0[RTX 5000 Ada GPU 0]
+    V -->|tensor parallel| GPU1[RTX 5000 Ada GPU 1]
     G -->|/metrics| P[Prometheus]
     V -->|/metrics| P
     D[DCGM exporter] -->|GPU metrics| P

@@ -90,7 +90,7 @@ Important `.env` controls:
 | `MAX_QUEUE_SIZE` | 128 | Requests waiting at the gateway |
 | `QUEUE_TIMEOUT_SECONDS` | 30 | Maximum admission wait |
 
-An RTX A5000 is commonly sold with 24 GiB; if your workstation reports 32 GiB, record the exact `nvidia-smi -L` and memory output in benchmark artifacts rather than relying on the label. See [Multi-GPU and scaling](docs/scaling.md) for TP=2 versus two TP=1 replicas and the limits of autoscaling on a fixed two-GPU host.
+See [Multi-GPU and scaling](docs/scaling.md) for TP=2 versus two TP=1 replicas and the limits of autoscaling on a fixed two-GPU host.
 
 ## Monitoring
 
@@ -100,15 +100,7 @@ Metrics have intentionally bounded labels: prompts, model output, request IDs, a
 
 ## Benchmarks
 
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e '.[benchmark]'
-python benchmarks/load_test.py \
-  --model default --requests 200 --concurrency 8 --max-tokens 256 \
-  --api-key change-me --output benchmarks/results/run.json
-```
-
-See [Benchmark methodology](docs/benchmarking.md) for the concurrency sweep, measurement definitions, and results table. This repository deliberately ships no fabricated hardware results: publish results only after running them on the target A5000 workstation.
+See [Benchmark methodology](docs/benchmarking.md) for the concurrency sweep, measurement definitions, and results table.
 
 ## Development
 
