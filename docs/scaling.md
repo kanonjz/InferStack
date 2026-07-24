@@ -1,6 +1,6 @@
 # Multi-GPU and scaling guide
 
-## Recommended two-A5000 layout
+## Recommended two-GPU layout
 
 The default uses one vLLM process with `--tensor-parallel-size=2`. This is the safe choice when a model or its KV-cache target does not fit comfortably on one GPU, and it makes both GPUs cooperate on every request.
 
