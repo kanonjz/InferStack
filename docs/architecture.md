@@ -7,6 +7,9 @@ flowchart LR
     A --> V[vLLM OpenAI server]
     V -->|tensor parallel| GPU0[RTX 5000 Ada GPU 0]
     V -->|tensor parallel| GPU1[RTX 5000 Ada GPU 1]
+    V <-->|optional KV load/store| L[LMCache MP server]
+    L --> RAM[(CPU cache)]
+    L --> DISK[(Disk cache)]
     G -->|/metrics| P[Prometheus]
     V -->|/metrics| P
     D[DCGM exporter] -->|GPU metrics| P
@@ -21,6 +24,7 @@ flowchart LR
 |---|---|---|
 | FastAPI gateway | Authentication, bounded admission, overload responses, API telemetry, streaming proxy | Token scheduling and model execution |
 | vLLM | Continuous batching, paged KV cache, tensor parallelism, prefix caching, OpenAI model API | External request policy |
+| LMCache (optional) | Reusable KV offload/retrieval in CPU memory and disk | GPU compute and request scheduling |
 | Prometheus/Grafana | Time-series collection and presentation | Request logs or traces |
 | DCGM exporter | Device utilization, memory, power, temperature | Model-level attribution |
 
@@ -35,4 +39,3 @@ This is per gateway process. Run one Uvicorn worker unless admission state is mo
 ## Availability scope
 
 Compose is a single-host deployment, not high availability. A vLLM process failure makes readiness fail and Docker restarts it. True HA requires multiple GPU hosts, a load balancer, and at least two model replicas.
-

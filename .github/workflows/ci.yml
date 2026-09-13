@@ -36,4 +36,4 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - run: docker compose config --quiet
-
+      - run: docker compose -f docker-compose.yml -f docker-compose.lmcache.yml config --quiet

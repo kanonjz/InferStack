@@ -28,6 +28,7 @@ The detailed diagram and component boundaries are in [Architecture](docs/archite
 - OpenAI-compatible chat completions, completions, embeddings, and models endpoints.
 - Server-sent event streaming with backpressure and correct admission-slot lifetime.
 - vLLM continuous batching, PagedAttention, tensor parallelism, and prefix caching.
+- Optional LMCache MP tier for reusable KV offload to host memory and disk.
 - Bounded in-memory queue with HTTP 429/503 overload semantics.
 - Gateway, vLLM, GPU, queue, latency, TTFT, token, and KV-cache occupancy metrics.
 - Auto-provisioned Grafana dashboard and 15-day Prometheus retention.
@@ -74,6 +75,19 @@ curl http://localhost:8080/v1/chat/completions \
 ```
 
 OpenAI's Python client works by setting `base_url="http://localhost:8080/v1"` and the configured API key.
+
+### Start with LMCache
+
+For long shared prefixes, multi-turn conversations, and repeated RAG documents:
+
+```bash
+make up-lmcache
+make logs-lmcache
+```
+
+This uses a version-matched LMCache/vLLM image plus a standalone CPU/disk cache
+server. See [LMCache integration](docs/lmcache.md) for architecture, sizing, cache-hit
+verification, security, and an A/B benchmark procedure.
 
 ## Model and GPU configuration
 
@@ -122,7 +136,7 @@ Tests mock the model server and require no GPU. CI runs linting, strict type che
 - **Compose rather than Kubernetes:** appropriate for one workstation. Multi-host autoscaling is described, not falsely claimed.
 - **Thin proxy contract:** only known OpenAI endpoints are exposed. New endpoints should be added intentionally and tested.
 
-More detail: [Architecture](docs/architecture.md) · [Scaling](docs/scaling.md) · [Benchmarking](docs/benchmarking.md) · [Contributing](CONTRIBUTING.md)
+More detail: [Architecture](docs/architecture.md) · [LMCache](docs/lmcache.md) · [Scaling](docs/scaling.md) · [Benchmarking](docs/benchmarking.md) · [Contributing](CONTRIBUTING.md)
 
 ## Security and production notes
 

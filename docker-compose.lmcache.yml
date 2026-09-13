@@ -1,0 +1,77 @@
+# Optional LMCache multiprocess deployment.
+# Combine with the base file; do not run this file by itself:
+#   docker compose -f docker-compose.yml -f docker-compose.lmcache.yml up -d --build
+
+services:
+  lmcache:
+    # This image contains the standalone LMCache server. Keep its version aligned
+    # with the lmcache/vllm-openai image below because the MP protocol evolves.
+    image: lmcache/standalone:${LMCACHE_VERSION:-v0.5.5}
+    command:
+      - /opt/venv/bin/lmcache
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5555"
+      - --http-port
+      - "8080"
+      - --l1-size-gb
+      - ${LMCACHE_L1_SIZE_GB:-16}
+      - --eviction-policy
+      - LRU
+      - --max-workers
+      - ${LMCACHE_MAX_WORKERS:-4}
+      - --l2-adapter
+      - '{"type":"fs","base_path":"/data/lmcache/l2"}'
+    environment:
+      # Disable anonymous usage reporting in environments with strict egress policy.
+      DO_NOT_TRACK: ${LMCACHE_DO_NOT_TRACK:-1}
+      PYTHONHASHSEED: ${LMCACHE_HASH_SEED:-0}
+    volumes:
+      - lmcache-data:/data/lmcache
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  vllm:
+    # The LMCache image bundles a mutually compatible vLLM build and connector,
+    # avoiding torch/CUDA ABI mismatches caused by pip-installing into another image.
+    image: lmcache/vllm-openai:${LMCACHE_VERSION:-v0.5.5}
+    command:
+      - ${MODEL_ID:-Qwen/Qwen2.5-7B-Instruct}
+      - --served-model-name=${SERVED_MODEL_NAME:-default}
+      - --tensor-parallel-size=${TENSOR_PARALLEL_SIZE:-2}
+      - --gpu-memory-utilization=${GPU_MEMORY_UTILIZATION:-0.90}
+      - --max-model-len=${MAX_MODEL_LEN:-8192}
+      - --enable-prefix-caching
+      - --disable-log-requests
+      - --kv-transfer-config
+      - '{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.host":"tcp://lmcache","lmcache.mp.port":5555}}'
+    environment:
+      HUGGING_FACE_HUB_TOKEN: ${HUGGING_FACE_HUB_TOKEN:-}
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-0,1}
+      PYTHONHASHSEED: ${LMCACHE_HASH_SEED:-0}
+    depends_on:
+      lmcache:
+        condition: service_healthy
+
+  prometheus:
+    volumes:
+      - ./monitoring/prometheus/prometheus-lmcache.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+volumes:
+  lmcache-data:
+

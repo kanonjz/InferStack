@@ -122,6 +122,10 @@ vllm:gpu_cache_usage_perc
 - GPU utilization.
 - vLLM KV-cache occupancy: occupied KV blocks / total KV-cache blocks.
 
+For LMCache-specific cold/warm testing and cache-hit verification, see
+[LMCache integration](lmcache.md). Keep LMCache disabled for the baseline and enable
+the Compose override for the treatment run.
+
 The load tool requests streaming usage data so output throughput uses server token counts. If a model server does not return usage in its final stream event, token throughput will show zero rather than estimating tokens inaccurately.
 
 ## Results
@@ -134,4 +138,3 @@ The load tool requests streaming usage data so output throughput uses server tok
 | Qwen/Qwen2.5-7B-Instruct / float16 | TP=2 | 38/256 | 16 | 3.665 | 867.478 | 0.082 | 4.525 | 29968 MiB | 0.366%|
 
 The measurements are conducted on a server with two NVIDIA RTX 5000 Ada Generation GPUs (32GB).
-

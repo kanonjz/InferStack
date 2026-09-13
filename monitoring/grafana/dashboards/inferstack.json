@@ -81,15 +81,42 @@
         {"expr": "sum by (reason) (rate(inferstack_admission_rejections_total[5m]))", "legendFormat": "rejected: {{reason}}", "refId": "B"}
       ],
       "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []}
+    },
+    {
+      "type": "stat", "title": "LMCache token hit rate", "description": "L1 + L2 hit tokens divided by requested lookup tokens over five minutes.", "id": 11,
+      "gridPos": {"h": 5, "w": 8, "x": 0, "y": 27},
+      "targets": [
+        {"expr": "sum(increase(lmcache_mp_lookup_hit_tokens_total[5m])) / clamp_min(sum(increase(lmcache_mp_lookup_requested_tokens_total[5m])), 1)", "refId": "A"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []}
+    },
+    {
+      "type": "timeseries", "title": "LMCache storage usage", "id": 12,
+      "gridPos": {"h": 7, "w": 8, "x": 8, "y": 27},
+      "targets": [
+        {"expr": "lmcache_mp_l1_usage_ratio", "legendFormat": "L1 ratio", "refId": "A"},
+        {"expr": "lmcache_mp_l2_usage_bytes", "legendFormat": "L2 {{l2_name}} bytes", "refId": "B"}
+      ],
+      "fieldConfig": {"defaults": {}, "overrides": [{"matcher": {"id": "byName", "options": "L1 ratio"}, "properties": [{"id": "unit", "value": "percentunit"}]}]}
+    },
+    {
+      "type": "timeseries", "title": "LMCache chunk activity", "id": 13,
+      "gridPos": {"h": 7, "w": 8, "x": 16, "y": 27},
+      "targets": [
+        {"expr": "sum(rate(lmcache_mp_l1_read_chunks_total[5m]))", "legendFormat": "L1 reads", "refId": "A"},
+        {"expr": "sum(rate(lmcache_mp_l1_write_chunks_total[5m]))", "legendFormat": "L1 writes", "refId": "B"},
+        {"expr": "sum(rate(lmcache_mp_l2_prefetch_hit_chunks_total[5m]))", "legendFormat": "L2 hits", "refId": "C"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}
     }
   ],
   "refresh": "5s",
   "schemaVersion": 40,
-  "tags": ["llm", "vllm", "gpu"],
+  "tags": ["llm", "vllm", "lmcache", "gpu"],
   "templating": {"list": []},
   "time": {"from": "now-30m", "to": "now"},
   "timezone": "browser",
   "title": "InferStack / LLM Serving",
   "uid": "inferstack-overview",
-  "version": 1
+  "version": 2
 }
