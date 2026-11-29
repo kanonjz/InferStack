@@ -56,7 +56,6 @@ services:
       - --gpu-memory-utilization=${GPU_MEMORY_UTILIZATION:-0.90}
       - --max-model-len=${MAX_MODEL_LEN:-8192}
       - --enable-prefix-caching
-      - --disable-log-requests
       - --kv-transfer-config
       - '{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.host":"tcp://lmcache","lmcache.mp.port":5555}}'
     environment:

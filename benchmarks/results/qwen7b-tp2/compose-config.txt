@@ -106,7 +106,6 @@ services:
       - --gpu-memory-utilization=0.90
       - --max-model-len=8192
       - --enable-prefix-caching
-      - --disable-log-requests
     deploy:
       resources:
         reservations:
