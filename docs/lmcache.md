@@ -45,6 +45,41 @@ The override replaces the ordinary vLLM image with
 PyTorch, CUDA, and LMCache builds. Do not install an arbitrary LMCache wheel into the
 base vLLM image: connector APIs and binary dependencies must match.
 
+Both images default to `v0.5.8`. The images use
+CUDA 13.0 and require a compatible NVIDIA host driver. The Compose deployment
+runs the LMCache services as root to retain access to existing data and model
+cache volumes.
+
+### Single-GPU deployment
+
+Use Docker Compose v2.24.4 or later. The single-GPU configuration uses
+NVIDIA GPU index 0 by default.
+During a maintenance window, run:
+
+```bash
+make up-lmcache-single-gpu
+make logs-lmcache-single-gpu
+```
+
+This uses the same Compose project as the dual-GPU deployment. It recreates
+the affected services when switching configurations, binds both vLLM and
+LMCache to the selected GPU, and sets vLLM tensor parallelism to 1. The full
+model and its active GPU KV cache must fit on that card. LMCache still uses
+host memory for L1 and the filesystem volume for L2.
+
+Verify that both containers are healthy and list only the selected GPU:
+
+```bash
+docker ps -a --filter label=com.docker.compose.project=inferstack
+docker exec inferstack-vllm-1 nvidia-smi -L
+docker exec inferstack-lmcache-1 nvidia-smi -L
+```
+
+Look for `Registered KV cache` in LMCache logs and send an inference request
+through the gateway. See **Verify reuse** below to check external cache hits.
+Use `make down-lmcache-single-gpu` to stop and remove the deployment's containers
+while preserving named volumes.
+
 Check health and integration:
 
 ```bash

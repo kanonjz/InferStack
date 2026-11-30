@@ -6,7 +6,9 @@ services:
   lmcache:
     # This image contains the standalone LMCache server. Keep its version aligned
     # with the lmcache/vllm-openai image below because the MP protocol evolves.
-    image: lmcache/standalone:${LMCACHE_VERSION:-v0.5.5}
+    image: lmcache/standalone:${LMCACHE_VERSION:-v0.5.8}
+    # Preserve access to the data volume created by earlier root-based images.
+    user: "0:0"
     command:
       - /opt/venv/bin/lmcache
       - server
@@ -48,7 +50,9 @@ services:
   vllm:
     # The LMCache image bundles a mutually compatible vLLM build and connector,
     # avoiding torch/CUDA ABI mismatches caused by pip-installing into another image.
-    image: lmcache/vllm-openai:${LMCACHE_VERSION:-v0.5.5}
+    image: lmcache/vllm-openai:${LMCACHE_VERSION:-v0.5.8}
+    # Reuse the base Compose file's existing Hugging Face cache volume.
+    user: "0:0"
     command:
       - ${MODEL_ID:-Qwen/Qwen2.5-7B-Instruct}
       - --served-model-name=${SERVED_MODEL_NAME:-default}
@@ -59,6 +63,7 @@ services:
       - --kv-transfer-config
       - '{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.host":"tcp://lmcache","lmcache.mp.port":5555}}'
     environment:
+      HF_HOME: /root/.cache/huggingface
       HUGGING_FACE_HUB_TOKEN: ${HUGGING_FACE_HUB_TOKEN:-}
       NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-0,1}
       PYTHONHASHSEED: ${LMCACHE_HASH_SEED:-0}

@@ -85,6 +85,8 @@ make up-lmcache
 make logs-lmcache
 ```
 
+For a single GPU, run `make up-lmcache-single-gpu` to use GPU index 0.
+
 This uses a version-matched LMCache/vLLM image plus a standalone CPU/disk cache
 server. See [LMCache integration](docs/lmcache.md) for architecture, sizing, cache-hit
 verification, security, and an A/B benchmark procedure.

@@ -1,0 +1,23 @@
+# Apply after docker-compose.lmcache.yml.
+services:
+  vllm:
+    environment:
+      NVIDIA_VISIBLE_DEVICES: "0"
+    deploy: !override
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+
+  lmcache:
+    environment:
+      NVIDIA_VISIBLE_DEVICES: "0"
+    deploy: !override
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
